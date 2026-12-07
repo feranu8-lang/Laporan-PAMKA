@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Laporan Pamka</title>
+<style>
+:root{color-scheme:light dark;
+--bg:#f3f5f8;--card:#ffffff;--inp:#f3f5f8;--line:#dde3ea;--tx:#17202b;--mut:#64717f;--tab:#e6eaef;
+--blue:#2563eb;--ok:#16a34a;--off:#dc2626;--amb:#d97706;--gray:#4b5563;--go:#15803d;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;
+--bg:#0f141b;--card:#172029;--inp:#0f151d;--line:#263040;--tx:#e8edf3;--mut:#8a97a8;--tab:#1c2531;--blue:#3b82f6}}
+:root[data-theme="dark"]{color-scheme:dark;
+--bg:#0f141b;--card:#172029;--inp:#0f151d;--line:#263040;--tx:#e8edf3;--mut:#8a97a8;--tab:#1c2531;--blue:#3b82f6}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
+
+/* Kerangka */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);padding:12px 14px 10px}
+.top-in{max-width:560px;margin:0 auto}
+h1{font-size:19px;font-weight:700;margin:2px 2px 10px;letter-spacing:-.01em}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:var(--tab);border-radius:14px}
+.tabs button{border:0;background:transparent;color:var(--mut);font-weight:600;padding:10px;border-radius:10px}
+.tabs button[aria-selected="true"]{background:var(--card);color:var(--tx);box-shadow:0 1px 2px rgba(0,0,0,.14)}
+main{max-width:560px;margin:0 auto;padding:6px 14px 120px}
+.app[hidden]{display:none}
+
+/* Komponen bersama */
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.card h2{font-size:15px;font-weight:650;color:var(--tx);margin:0 0 10px}
+label{font-size:13px;color:var(--mut);display:block;margin:8px 0 4px}
+input,select,textarea{width:100%;background:var(--inp);color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:11px 12px;font:inherit;min-width:0}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--blue);outline-offset:0}
+button{font:inherit;color:var(--tx);border-radius:12px;padding:10px 12px;background:var(--inp);border:1px solid var(--line);cursor:pointer}
+button:focus-visible,.pick:focus-within{outline:2px solid var(--blue);outline-offset:2px}
+.g2,.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row{display:flex;gap:8px;align-items:center}
+.mut,.hint{color:var(--mut);font-size:14px}
+.add{width:100%;margin-top:10px;border:1.5px dashed var(--blue);color:var(--blue);background:transparent;font-weight:700}
+.pick{display:block;text-align:center;margin:0;padding:12px;background:var(--blue);color:#fff;border:0;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer}
+.pick input{display:none}
+pre{white-space:pre-wrap;word-break:break-word;font:14px/1.5 ui-monospace,Menlo,monospace;margin:0;background:var(--inp);border-radius:12px;padding:12px;border:1px solid var(--line)}
+
+/* Pamka CCTV */
+.item{display:flex;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.item:first-of-type{border-top:0}
+.item .nm{flex:1 1 130px}
+.cnt{display:flex;align-items:center;gap:6px}
+.cnt button{width:36px;padding:8px 0;font-weight:700}
+.cnt b{min-width:16px;text-align:center}
+.tog{min-width:62px;font-weight:700;color:#fff;border:0}
+.on{background:var(--ok)}.off{background:var(--off)}
+#app-cctv .del{width:38px;padding:8px 0;color:var(--off)}
+.st{display:flex;gap:6px;flex:1 1 100%}
+.st button{flex:1;padding:9px 2px;font-size:13px;font-weight:700}
+.st button.a-ON{background:var(--ok);color:#fff;border:0}.st button.a-OFF{background:var(--off);color:#fff;border:0}
+.st button.a-NIHIL{background:var(--amb);color:#fff;border:0}.st button.a-TIADA{background:var(--gray);color:#fff;border:0}
+#msg{margin-top:10px;font-size:14px;color:var(--mut);white-space:pre-wrap}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--bg) 35%)}
+.bar button{display:block;width:100%;max-width:532px;margin:0 auto;background:var(--go);color:#fff;border:0;font-weight:700;font-size:17px;padding:15px;border-radius:16px}
+
+/* Crew KA */
+.person{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px;background:var(--inp)}
+.person input{background:var(--card)}
+.ph{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mut)}
+#app-crew .del{background:none;border:1px solid var(--off);color:var(--off);border-radius:8px;padding:4px 10px;font-size:13px}
+#app-crew .add{margin-top:0}
+.copy{width:100%;padding:14px;border:0;border-radius:12px;background:var(--go);color:#fff;font-size:16px;font-weight:600}
+.copy.ok{background:#1f9d55}
+.prev{background:var(--inp);border:1px solid var(--line);border-radius:12px;padding:16px 12px;margin-bottom:12px;text-align:left;font-size:15px;line-height:1.5}
+.pt{font-weight:700;margin:4px 0 10px}
+.tbl{display:grid;grid-template-columns:max-content max-content minmax(0,1fr);column-gap:8px;width:fit-content;max-width:100%;margin:0 0 16px;text-align:left}
+.tbl span:nth-child(3n+1){font-weight:600}
+.sec{margin-bottom:12px}
+.sh{color:var(--mut);font-size:13px;font-weight:600}
+.pg{margin-top:4px}
+.pn{font-weight:700;word-break:break-word}
+.ft{margin:16px 0 0;font-weight:400;color:var(--mut)}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="top-in">
+<h1>Laporan Pamka</h1>
+<div class="tabs" role="tablist">
+<button type="button" role="tab" id="tab-cctv" data-t="cctv" aria-selected="true">Rangkaian CCTV</button>
+<button type="button" role="tab" id="tab-crew" data-t="crew" aria-selected="false">Crew KA</button>
+</div>
+</div></header>
+
+<main>
+
+<!-- ============ TAB 1: LAPORAN PAMKA CCTV ============ -->
+<section class="app" id="app-cctv" role="tabpanel" aria-labelledby="tab-cctv">
+
+<div class="card">
+<h2>Baca dari foto</h2>
+<div class="g2">
+<label class="pick">📷 Kamera<input type="file" accept="image/*" capture="environment" id="cam"></label>
+<label class="pick">🖼️ Galeri<input type="file" accept="image/*" id="gal"></label>
+</div>
+<div id="msg">Foto dibaca otomatis (butuh internet). Pengisian manual tetap bisa offline.</div>
+</div>
+
+<div class="card">
+<h2>Data umum</h2>
+<div class="g2">
+<div><label>Salam</label><select id="salam"><option>Pagi</option><option>Siang</option><option>Malam</option></select></div>
+<div><label>Tanggal</label><input type="date" id="tgl"></div>
+</div>
+<div class="mut" id="tglTxt" style="margin-top:6px"></div>
+<label>Nama &amp; Nomor KA</label><input id="ka" placeholder="mis. Argo Wilis 7">
+<label>Relasi</label><input id="relasi" placeholder="mis. Bandung - Surabaya Gubeng">
+<label>Nomor Lokomotif</label><input id="lok" placeholder="mis. CC 206 13 45">
+</div>
+
+<div class="card">
+<h2>Susunan rangkaian &amp; CCTV</h2>
+<div id="rang"></div>
+<button class="add" id="addR">+ Tambah kolom kereta</button>
+<button class="add" id="addP">+ Tambah pembangkit</button>
+</div>
+
+<div class="card">
+<h2>Keterangan layar monitor</h2>
+<div id="mon"></div>
+<button class="add" id="addM">+ Tambah kolom monitor</button>
+</div>
+
+<div class="card">
+<h2>Kru KA yang berdinas</h2>
+<div id="kru"></div>
+</div>
+
+<div class="card">
+<h2>Preview laporan</h2>
+<pre id="out"></pre>
+</div>
+
+<div class="bar"><button id="copy">Salin Laporan (WhatsApp)</button></div>
+</section>
+
+<!-- ============ TAB 2: LAPORAN CREW KA ============ -->
+<section class="app" id="app-crew" role="tabpanel" aria-labelledby="tab-crew" hidden>
+
+<div class="card"><h2>Foto dokumen</h2>
+<div class="row2"><button class="pick" type="button" id="bCam">📷 Kamera</button><button class="pick" type="button" id="bGal">🖼️ Galeri</button></div>
+<input type="file" id="fCam" accept="image/*" capture="environment" hidden>
+<input type="file" id="fGal" accept="image/*" hidden>
+<div class="hint" id="fotoStatus" style="margin-top:10px">Ambil atau pilih foto dokumen dinas, data akan terisi otomatis.</div></div>
+
+<div class="card">
+<h2>Identitas KA</h2>
+<div class="row2">
+<div><label>No KA</label><input id="noka" placeholder="30B"></div>
+<div><label>Jam Berangkat</label><input id="jam" type="time"></div>
+</div>
+<label>Nama KA</label><input id="namaka" placeholder="Argo Anjasmoro">
+<label>Tanggal Keberangkatan</label><input id="tgl" type="date">
+<div class="hint" id="tglinfo"></div>
+<label>Relasi</label><input id="relasi" placeholder="GMR - SMT">
+</div>
+
+<div class="card"><h2>Pamka</h2><div id="pamkaList"></div>
+<button class="add" type="button" data-add="pamka">+ Tambah PAMKA</button></div>
+
+<div class="card"><h2>KDR</h2><div id="kdrList"></div>
+<button class="add" type="button" data-add="kdr">+ Tambah KDR</button></div>
+
+<div class="card"><h2>TKA</h2><div id="tkaList"></div>
+<button class="add" type="button" data-add="tka">+ Tambah TKA</button></div>
+
+<div class="card"><h2>OTC</h2><div id="otcList"></div>
+<button class="add" type="button" data-add="otc">+ Tambah OTC</button></div>
+
+<div class="card"><h2>Prama/i</h2><div id="pramaList"></div>
+<button class="add" type="button" data-add="prama">+ Tambah Prama/i</button></div>
+
+<div class="card"><h2>Preview</h2>
+<div id="out" class="prev"></div>
+<button class="copy" id="copyBtn" type="button">Salin Laporan (WhatsApp)</button></div>
+</section>
+
+</main>
+
+<script>
+var HARI=["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
+var BULAN=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+
+/* ---------- Tab ---------- */
+(function(){
+ var tabs=document.querySelectorAll(".tabs button");
+ function show(t){
+  tabs.forEach(function(b){b.setAttribute("aria-selected",b.dataset.t===t?"true":"false")});
+  document.getElementById("app-cctv").hidden=t!=="cctv";
+  document.getElementById("app-crew").hidden=t!=="crew";
+  window.scrollTo(0,0);
+  try{localStorage.setItem("pamka_tab",t)}catch(e){}
+ }
+ tabs.forEach(function(b){b.onclick=function(){show(b.dataset.t)}});
+ var t0="cctv";try{t0=localStorage.getItem("pamka_tab")||"cctv"}catch(e){}
+ show(t0==="crew"?"crew":"cctv");
+})();
+
+/* ================= LAPORAN PAMKA CCTV ================= */
+(function(){
+var root=document.getElementById("app-cctv");
+function $(i){return root.querySelector("#"+i)}
+var KEY="pamka_cctv_v2";
+var uid=0;
+function nid(){return "r"+(++uid)+Date.now().toString(36)}
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function autoSalam(){var h=new Date().getHours();return h<11?"Pagi":h<15?"Siang":"Malam"}
+function mkR(n){var r={id:nid(),n:n||"",c:2,on:true,m:"ON"};if(isP(r.n))r.p=true;return r}
+var S={salam:autoSalam(),tgl:today(),ka:"",relasi:"",lok:"",
+ rang:[mkR("")],extra:[],
+ kru:{mas:"",asmas:"",kdr:"",tka:"",pamka:""}};
+try{var sv=localStorage.getItem(KEY);if(sv){var o=JSON.parse(sv);if(o&&o.rang){S=o;S.tgl=S.tgl||today()}}}catch(e){}
+function toArr(v){if(Array.isArray(v))return v.length?v:[""];var a=String(v||"").split(/\s*[,;\/&\n]+\s*/).filter(Boolean);return a.length?a:[""]}
+S.kru=S.kru||{};S.kru.kdr=toArr(S.kru.kdr);S.kru.tka=toArr(S.kru.tka);S.kru.pamka=toArr(S.kru.pamka);
+S.rang.forEach(function(r){if(isP(r.n))r.p=true});
+if(Array.isArray(S.gen)){S.gen.forEach(function(g){var r=mkR(g.n||"");r.p=true;if(g.pos==="D")S.rang.unshift(r);else S.rang.push(r)});delete S.gen}
+if(!S.rang.some(function(r){return r.p})){var pr0=mkR("");pr0.p=true;S.rang.push(pr0)}
+if(!S.rang.length)S.rang=[mkR("")];
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function isP(n){return /^\s*[A-Z]*P\d/i.test(n)}
+function isM(n){return /^\s*M/i.test(n)}
+function fmtDate(s){if(!s)return"";var p=s.split("-");var d=new Date(+p[0],+p[1]-1,+p[2]);return HARI[d.getDay()]+", "+String(d.getDate()).padStart(2,"0")+" "+BULAN[d.getMonth()]+" "+d.getFullYear()}
+
+function el(t,c,txt){var e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e}
+
+function renderRang(){
+ var box=$("rang");box.textContent="";
+ S.rang.forEach(function(r,i){
+  var it=el("div","item");
+  var inp=el("input","nm");inp.value=r.n;inp.placeholder="Seri kereta";
+  inp.oninput=function(){r.n=inp.value.toUpperCase();inp.value=r.n;if(isP(r.n))r.p=true;save();renderMon();renderOut()};
+  inp.onblur=function(){renderRang()};
+  it.appendChild(inp);
+  if(r.p){inp.placeholder="Pembangkit";var sg=el("div");sg.style.cssText="display:inline-flex;border-radius:12px;overflow:hidden;border:1px solid var(--line)";[["D","⬆ Depan"],["B","⬇ Belakang"]].forEach(function(o){var b=el("button",null,o[1]);var at=o[0]==="D"?i===0:i===S.rang.length-1;b.style.cssText="border:0;border-radius:0;padding:9px 8px;font-size:13px;font-weight:700;background:"+(at?"var(--blue)":"var(--inp)")+";color:"+(at?"#fff":"var(--tx)");b.onclick=function(){S.rang.splice(i,1);if(o[0]==="D")S.rang.unshift(r);else S.rang.push(r);save();renderAll()};sg.appendChild(b)});it.appendChild(sg)}
+  if(!r.p||r.cctv){
+   var c=el("div","cnt");
+   var mi=el("button",null,"−");mi.onclick=function(){if(r.c>0){r.c--;save();renderRang();renderOut()}};
+   var pl=el("button",null,"+");pl.onclick=function(){r.c++;save();renderRang();renderOut()};
+   c.appendChild(mi);c.appendChild(el("b",null,String(r.c)));c.appendChild(pl);c.appendChild(el("span","mut","CCTV"));
+   it.appendChild(c);
+   var t=el("button","tog "+(r.on?"on":"off"),r.on?"ON":"OFF");
+   t.onclick=function(){r.on=!r.on;save();renderRang();renderOut()};
+   if(r.c>0)it.appendChild(t);
+  }
+  var d=el("button","del","✕");d.title="Hapus";
+  var up=el("button","del","▲");up.style.color="var(--tx)";up.style.opacity=i===0?".3":"1";up.disabled=i===0;up.onclick=function(){var t=S.rang[i-1];S.rang[i-1]=r;S.rang[i]=t;save();renderAll()};
+  var dn=el("button","del","▼");dn.style.color="var(--tx)";dn.style.opacity=i===S.rang.length-1?".3":"1";dn.disabled=i===S.rang.length-1;dn.onclick=function(){var t=S.rang[i+1];S.rang[i+1]=r;S.rang[i]=t;save();renderAll()};
+  it.appendChild(up);it.appendChild(dn);
+  d.onclick=function(){if(r.p&&S.rang.filter(function(x){return x.p}).length<2){r.n=""}else{S.rang.splice(i,1)}if(!S.rang.length)S.rang=[mkR("")];save();renderAll()};
+  it.appendChild(d);
+  box.appendChild(it);
+ });
+}
+
+function statusRow(obj,onDel,editName){
+ var it=el("div","item");
+ if(editName){
+  var inp=el("input","nm");inp.value=obj.n;inp.placeholder="Seri kereta";
+  inp.oninput=function(){obj.n=inp.value.toUpperCase();inp.value=obj.n;save();renderOut()};
+  it.appendChild(inp);
+ }else{var nm=el("b","nm",obj.n||"(tanpa nama)");it.appendChild(nm)}
+ if(onDel){var d=el("button","del","✕");d.onclick=onDel;it.appendChild(d)}
+ var st=el("div","st");
+ ["ON","OFF","NIHIL","TIADA"].forEach(function(s){
+  var b=el("button",obj.m===s?"a-"+s:null,s);
+  b.onclick=function(){obj.m=s;save();renderMon();renderOut()};
+  st.appendChild(b);
+ });
+ it.appendChild(st);
+ return it;
+}
+function renderMon(){
+ var box=$("mon");box.textContent="";
+ S.rang.forEach(function(r){if(!(r.p||isP(r.n))||r.cctv){box.appendChild(statusRow(r,null,false))}});
+ S.extra.forEach(function(x,i){box.appendChild(statusRow(x,function(){S.extra.splice(i,1);save();renderMon();renderOut()},true))});
+}
+
+function renderKru(){
+ var box=$("kru");box.textContent="";
+ [["mas","Masinis"],["asmas","Asmas"],["kdr","KDR"],["tka","TKA"],["pamka","Pamka"]].forEach(function(k){
+  var key=k[0];
+  box.appendChild(el("label",null,k[1]));
+  if(Array.isArray(S.kru[key])){
+   var arr=S.kru[key];
+   arr.forEach(function(v,idx){
+    var rw=el("div","row");rw.style.marginBottom="6px";
+    var i=el("input");i.value=v;i.placeholder="Nama "+k[1]+(arr.length>1?" "+(idx+1):"");
+    i.oninput=function(){arr[idx]=i.value;save();renderOut()};
+    rw.appendChild(i);
+    if(arr.length>1){var d=el("button","del","✕");d.onclick=function(){arr.splice(idx,1);save();renderKru();renderOut()};rw.appendChild(d)}
+    box.appendChild(rw);
+   });
+   var ab=el("button","add","+ Tambah "+k[1]);ab.style.marginTop="2px";
+   ab.onclick=function(){arr.push("");save();renderKru();renderOut()};
+   box.appendChild(ab);
+  }else{
+   var i2=el("input");i2.value=S.kru[key]||"";
+   i2.oninput=function(){S.kru[key]=i2.value;save();renderOut()};
+   box.appendChild(i2);
+  }
+ });
+}
+
+function cn(s){s=String(s==null?"":s);var re=/^\s*(asisten\s+masinis|masinis|asmas|mas|kdr|tka|pamka)\b[\s.:\-]*/i;for(var i=0;i<3&&re.test(s);i++)s=s.replace(re,"");return s.trim()}
+function wd(c){return c===" "?0.28:(c===":"||c===".")?0.3:/[0-9]/.test(c)?0.55:/[A-Z]/.test(c)?0.66:0.52}
+function ind(p){var w=0;for(var i=0;i<p.length;i++)w+=wd(p[i]);return new Array(Math.round(w/0.28)+1).join(" ")}
+function kl(p,v,L){var ns=(Array.isArray(v)?v:[v]).map(function(x){return cn(x)}).filter(Boolean);if(!ns.length){L.push(p);return}if(ns.length===1){L.push(p+ns[0]);return}L.push(p.replace(/\s+$/,""));ns.forEach(function(nm){L.push("      - "+nm)})}
+function pad(s,n){while(s.length<n)s+=" ";return s}
+function report(){
+ var L=[];
+ L.push("*Selamat "+S.salam+"*");
+ L.push("Ijin melaporkan pamka "+S.ka+" (Relasi "+S.relasi+")");
+ L.push(fmtDate(S.tgl));
+ L.push("");
+ L.push("*Giat sebelum KA berangkat:*");
+ L.push("1. Pemeriksaan rangkaian");
+ L.push("2. Apel kru KA");
+ L.push("3. Boarding pelayanan naik penumpang");
+ L.push("");
+ L.push("*Susunan rangkaian :*");
+ L.push("Lok : "+S.lok);
+ var n=0,gen=[],fr=[],body=[];
+ S.rang.forEach(function(r){
+  if(!r.n.trim())return;
+  if(r.p||isP(r.n)){body.push("• "+r.n.trim()+(r.cctv?" : "+(r.c>0?r.c:"-")+" CCTV"+(r.c>0?" ( "+(r.on?"ON":"OFF")+" )":""):""));return}
+  var s=r.n+" : "+(r.c>0?r.c:"-")+" CCTV"+(r.c>0?" ( "+(r.on?"ON":"OFF")+" )":"");
+  if(isM(r.n)){body.push("• "+s)}else{n++;body.push(n+". "+s)}
+ });
+ fr.forEach(function(g){L.push("• "+g)});
+ body.forEach(function(b){L.push(b)});
+ gen.forEach(function(g){L.push("• "+g)});
+ L.push("");
+ L.push("*Keterangan :*");
+ var k=0;
+ S.rang.forEach(function(r){if(r.n.trim()&&(!(r.p||isP(r.n))||r.cctv)){k++;L.push(k+". "+r.n+"   : Layar Monitor "+r.m)}});
+ S.extra.forEach(function(x){if(x.n.trim()){k++;L.push(k+". "+x.n+"   : Layar Monitor "+x.m)}});
+ L.push("");
+ L.push("*Kru KA yang Berdinas :*");
+ L.push("1. Mas          : "+cn(S.kru.mas));
+ L.push("2. Asmas   : "+cn(S.kru.asmas));
+ kl("3. KDR        : ",S.kru.kdr,L);
+ kl("4. TKA        : ",S.kru.tka,L);
+ kl("5. Pamka   : ",S.kru.pamka,L);
+ L.push("");
+ L.push("*Terima Kasih*");
+ return L.join("\n");
+}
+function renderOut(){$("out").textContent=report();$("tglTxt").textContent=fmtDate(S.tgl)}
+function renderAll(){renderRang();renderMon();renderKru();renderOut()}
+
+$("salam").value=S.salam;$("tgl").value=S.tgl;$("ka").value=S.ka;$("relasi").value=S.relasi;$("lok").value=S.lok;
+$("salam").onchange=function(){S.salam=this.value;save();renderOut()};
+$("tgl").onchange=function(){S.tgl=this.value;save();renderOut()};
+["ka","relasi","lok"].forEach(function(f){$(f).oninput=function(){S[f]=this.value;save();renderOut()}});
+$("addR").onclick=function(){S.rang.push(mkR(""));save();renderAll();var ins=document.querySelectorAll("#rang .nm");if(ins.length)ins[ins.length-1].focus()};
+$("addP").onclick=function(){var r=mkR("");r.p=true;S.rang.push(r);save();renderAll();var ins=document.querySelectorAll("#rang .nm");if(ins.length)ins[ins.length-1].focus()};
+$("addM").onclick=function(){S.extra.push({id:nid(),n:"",m:"ON"});save();renderMon();renderOut();var ins=document.querySelectorAll("#mon input.nm");if(ins.length)ins[ins.length-1].focus()};
+
+$("copy").onclick=function(){
+ var t=report(),b=$("copy");
+ function done(){b.textContent="✓ Tersalin";setTimeout(function(){b.textContent="Salin Laporan (WhatsApp)"},1800)}
+ function fb(){var a=document.createElement("textarea");a.value=t;a.style.position="fixed";a.style.opacity="0";document.body.appendChild(a);a.select();try{document.execCommand("copy");done()}catch(e){b.textContent="Gagal menyalin"}document.body.removeChild(a)}
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,fb)}else fb();
+};
+
+/* Baca foto */
+var sampleP=null;
+function getSample(){if(!sampleP){sampleP=(window.claude&&window.claude.use)?window.claude.use("sample"):Promise.resolve(null)}return sampleP}
+async function baca(file){
+ var msg=$("msg");if(!file)return;
+ msg.textContent="Membaca foto…";
+ try{
+  var sm=await getSample();
+  if(!sm){msg.textContent="Pembacaan foto tidak tersedia (offline / belum diizinkan). Isi manual saja.";return}
+  var prompt='Ini foto data operasional Pamka kereta api (stamformasi / jadwal dinas kru / manifest). Ekstrak dan balas HANYA JSON tanpa teks lain dengan bentuk: {"ka":"nomor dan nama KA","relasi":"relasi","lok":"nomor lokomotif","rangkaian":["urutan seri kereta persis seperti di foto, termasuk pembangkit di posisi aslinya (tengah pun), mis. P01603, K108214, M108603"],"kru":{"mas":"","asmas":"","kdr":[""],"tka":[""],"pamka":[""]}} (kdr, tka, dan pamka berupa daftar nama, bisa lebih dari satu orang). Kosongkan string jika tidak tercantum. Tulis hanya nama orangnya tanpa sebutan jabatan seperti Mas, Asmas, KDR, TKA, Pamka. Jangan menebak.';
+  var res=await sm(prompt,{images:[file],cache:false});
+  var m=(res.text||"").match(/\{[\s\S]*\}/);
+  if(!m)throw new Error("format");
+  var j=JSON.parse(m[0]);
+  if(j.ka){S.ka=j.ka;$("ka").value=S.ka}
+  if(j.relasi){S.relasi=j.relasi;$("relasi").value=S.relasi}
+  if(j.lok){S.lok=j.lok;$("lok").value=S.lok}
+  if(j.rangkaian&&j.rangkaian.length){var all=j.rangkaian.map(function(n){return String(n).toUpperCase().replace(/\s+/g,"")});S.rang=all.map(function(x){var r=mkR(x);if(/^(KMP|MP)\d/.test(x))r.cctv=true;return r});if(!S.rang.some(function(r){return r.p})){var pr=mkR("");pr.p=true;S.rang.push(pr)}if(!S.rang.length)S.rang=[mkR("")];S.extra=[]}
+  if(j.kru){["mas","asmas"].forEach(function(k){S.kru[k]=cn(j.kru[k])});["kdr","tka","pamka"].forEach(function(k){var q=toArr(j.kru[k]).map(function(x){return cn(x)}).filter(Boolean);S.kru[k]=q.length?q:[""]});}
+  save();renderAll();
+  msg.textContent="Foto terbaca. Periksa kembali data sebelum menyalin.";
+ }catch(e){
+  msg.textContent=(e&&e.code==="not_granted")?"Izin pembacaan foto ditolak. Isi manual saja.":"Gagal membaca foto. Coba foto yang lebih jelas atau isi manual.";
+ }
+}
+$("cam").onchange=function(){baca(this.files[0]);this.value=""};
+$("gal").onchange=function(){baca(this.files[0]);this.value=""};
+
+renderAll();
+})();
+
+/* ================= LAPORAN CREW KA ================= */
+(function(){
+var root=document.getElementById("app-crew");
+var $=function(i){return root.querySelector("#"+i)};
+var data={pamka:[{n:"Febry RN / 72846",hp:"085862972697"}],kdr:[{n:"",hp:""}],tka:[{n:"",hp:""}],otc:[{n:"",hp:""}],prama:[{n:"",hp:""}]};
+var LBL={pamka:"PAMKA",kdr:"KDR",tka:"TKA",otc:"OTC",prama:"Prama/i"};
+
+function render(k){
+  var box=$(k+"List"),lbl=LBL[k];
+  box.innerHTML="";
+  data[k].forEach(function(p,i){
+    var d=document.createElement("div");d.className="person";
+    d.innerHTML='<div class="ph"><span>'+lbl+' '+(i+1)+'</span><button class="del" type="button">Hapus</button></div>'+
+      '<label>Nama / NIPP</label><input class="n">'+
+      '<label>No HP</label><input class="h" inputmode="tel">';
+    var n=d.querySelector(".n"),h=d.querySelector(".h");
+    n.value=p.n;h.value=p.hp;
+    n.oninput=function(){p.n=n.value;build()};
+    h.oninput=function(){p.hp=h.value;build()};
+    d.querySelector(".del").onclick=function(){data[k].splice(i,1);render(k);build()};
+    box.appendChild(d);
+  });
+}
+function addP(k){data[k].push({n:"",hp:""});render(k);build();
+  var ins=$(k+"List").querySelectorAll(".n");ins[ins.length-1].focus()}
+
+function tglParts(){
+  var v=$("tgl").value;if(!v)return{h:"",t:""};
+  var a=v.split("-"),d=new Date(+a[0],+a[1]-1,+a[2]);
+  return{h:HARI[d.getDay()],t:("0"+a[2]).slice(-2)+" "+BULAN[+a[1]-1]+" "+a[0]};
+}
+function noLn(hp){hp=hp.trim();return hp?"\n   *No : "+hp+"*":""}
+function blok(list){
+  return list.filter(function(p){return p.n.trim()||p.hp.trim()}).map(function(p){
+    return "   *"+p.n.trim()+"*"+noLn(p.hp);
+  }).join("\n");
+}
+function build(){
+  var t=tglParts(),jam=$("jam").value.replace(":",".");
+  $("tglinfo").textContent=t.h?t.h+", "+t.t:"";
+  var s="*Laporan Pamka Daop 4 SM* \n\n"+
+  "NO KA        : "+$("noka").value.trim()+"\n"+
+  "NAMA KA : "+$("namaka").value.trim()+"\n"+
+  "Hari            : "+t.h+"\n"+
+  "Tgl              : "+t.t+"\n"+
+  "Jam Brkt   : "+jam+" WIB\n"+
+  "RELASI      : "+$("relasi").value.trim()+"\n\n"+
+  "*CREW KA*\n"+
+  "1. PAMKA/NIPP :\n"+blok(data.pamka)+"\n   \n"+
+  "2. KDR/NIPP :\n"+blok(data.kdr)+"\n\n"+
+  "3. TKA  :\n"+blok(data.tka)+"\n\n"+
+  "4. OTC   :\n"+blok(data.otc)+"\n   \n\n"+
+  "5. PRAMA/I :\n"+blok(data.prama)+"\n\n   \n  \n  \n"+
+  "Demikian ump tks.";
+  rend(t,jam);return s;
+}
+function esc(x){return String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function rend(t,jam){
+  var rows=[['NO KA',$('noka').value],['NAMA KA',$('namaka').value],['Hari',t.h],['Tgl',t.t],['Jam Brkt',jam?jam+' WIB':''],['RELASI',$('relasi').value]];
+  var h='<div class="pt">Laporan Pamka Daop 4 SM</div><div class="tbl">';
+  rows.forEach(function(r){h+='<span>'+r[0]+'</span><span>:</span><span>'+esc(r[1].trim())+'</span>'});
+  h+='</div><div class="pt">CREW KA</div>';
+  function nm(n,hp){hp=hp.trim();n=n.trim();var a=[];if(n)a.push(n);if(hp)a.push('No : '+hp);return a}
+  function pr(l){return l.map(function(p){return nm(p.n,p.hp)})}
+  function sec(no,jd,persons){
+    h+='<div class="sec"><div class="sh">'+no+'. '+jd+' :</div>';
+    persons.forEach(function(lines){if(lines.length){h+='<div class="pg">';lines.forEach(function(x){h+='<div class="pn">'+esc(x)+'</div>'});h+='</div>'}});
+    h+='</div>';
+  }
+  sec(1,'PAMKA/NIPP',pr(data.pamka));
+  sec(2,'KDR/NIPP',pr(data.kdr));
+  sec(3,'TKA',pr(data.tka));
+  sec(4,'OTC',pr(data.otc));
+  sec(5,'PRAMA/I',pr(data.prama));
+  h+='<div class="pt ft">Demikian ump tks.</div>';
+  $('out').innerHTML=h;
+}
+function salin(){
+  var s=build(),b=$("copyBtn");
+  function ok(){b.textContent="Tersalin";b.classList.add("ok");setTimeout(function(){b.textContent="Salin Laporan (WhatsApp)";b.classList.remove("ok")},1800)}
+  function fb(){var ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();
+    try{document.execCommand("copy");ok()}catch(e){b.textContent="Gagal, salin manual dari preview"}document.body.removeChild(ta)}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(s).then(ok,fb)}else{fb()}
+}
+["noka","namaka","tgl","jam","relasi"].forEach(function(i){$(i).addEventListener("input",build)});
+root.querySelectorAll("[data-add]").forEach(function(b){b.onclick=function(){addP(b.dataset.add)}});
+$("copyBtn").onclick=salin;
+
+function kecil(file){return new Promise(function(res,rej){var im=new Image(),u=URL.createObjectURL(file);im.onload=function(){var s=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(function(b){b?res(b):rej(new Error('gagal memproses gambar'))},'image/jpeg',0.85)};im.onerror=function(){rej(new Error('gambar tidak bisa dibuka'))};im.src=u})}
+function st(t){$('fotoStatus').textContent=t}
+var PROMPT='Ini foto dokumen dinas perjalanan KA. Ekstrak datanya dan balas HANYA dengan JSON valid tanpa teks lain, bentuk: {"noka":"","namaka":"","tanggal":"YYYY-MM-DD","jam":"HH:MM","relasi":"","pamka":[{"nama":"","hp":""}],"kdr":[{"nama":"","hp":""}],"tka":[{"nama":"","hp":""}],"otc":[{"nama":"","hp":""}],"prama":[{"nama":"","hp":""}]}. Aturan penting: PAMKA dan Pengawalan adalah hal yang sama, masukkan ke "pamka" dan JANGAN PERNAH memasukkannya ke "prama". PRAMA/I (pramugara/pramugari) adalah kategori yang berbeda dari PAMKA. Masukkan ke "prama" hanya orang yang jelas berlabel Prama, Pramugara, atau Pramugari, dan ke "otc" hanya yang jelas berlabel OTC. Jika di foto tidak ada nama OTC atau Prama/i, kosongkan dengan satu objek bernama kosong. Isi nama dengan format Nama / NIPP. Jam format 24 jam. Isi string kosong jika data tidak ada di foto, jangan menebak.';
+function v(id,x){if(x&&String(x).trim())$(id).value=String(x).trim()}
+function isi(d){
+  v('noka',d.noka);v('namaka',d.namaka);v('tgl',d.tanggal);v('jam',d.jam);v('relasi',d.relasi);
+  ['pamka','kdr','tka','otc','prama'].forEach(function(k){
+    var a=(Array.isArray(d[k])?d[k]:(d[k]&&typeof d[k]==='object'?[d[k]]:[])).filter(function(x){return x&&((x.nama||'').trim()||(x.hp||'').trim())}).map(function(x){return{n:(x.nama||'').trim(),hp:(x.hp||'').trim()}});
+    if(a.length){data[k]=a;render(k)}else if(k==='otc'||k==='prama'){data[k]=[{n:'',hp:''}];render(k)}
+  });
+  build();
+}
+async function baca(file){
+  if(!file)return;
+  st('Membaca foto...');
+  try{
+    var sample=window.claude&&await window.claude.use('sample');
+    if(!sample){st('Fitur baca foto tidak tersedia di tampilan ini. Isi manual.');return}
+    var blob=await kecil(file);
+    var d=await sample.json(PROMPT,{images:[blob],cache:false});
+    isi(d);st('Selesai. Periksa kembali datanya sebelum disalin.');
+  }catch(e){
+    st(e&&e.code==='not_granted'?'Izin ditolak, isi data secara manual.':'Gagal membaca foto'+(e&&e.message?': '+e.message:'')+'. Isi manual.');
+  }
+}
+$('bCam').onclick=function(){$('fCam').click()};
+$('bGal').onclick=function(){$('fGal').click()};
+['fCam','fGal'].forEach(function(id){$(id).onchange=function(e){var f=e.target.files[0];e.target.value='';baca(f)}});
+var now=new Date();
+$("tgl").value=now.getFullYear()+"-"+("0"+(now.getMonth()+1)).slice(-2)+"-"+("0"+now.getDate()).slice(-2);
+["pamka","kdr","tka","otc","prama"].forEach(function(k){render(k)});build();
+})();
+</script>
+</body>
+</html>
